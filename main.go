@@ -7,6 +7,7 @@ import (
 	"io"
 	"net/http"
 	"os"
+	"path"
 )
 
 func main() {
@@ -38,41 +39,48 @@ func run(args []string) error {
 			return err
 		}
 
-		url := fmt.Sprintf(
-			"https://se.storage.bunnycdn.com/go-asamfab-fi/%s/index.html",
-			name,
-		)
+		filepath := path.Join(name, "index.html")
+
 		if apikey == "" {
-			fmt.Println("Would have uploaded to", url)
+			fmt.Println("Would have uploaded to", filepath)
 			fmt.Println(b.String())
 			continue
 		}
 
-		req, err := http.NewRequest("PUT", url, b)
-		if err != nil {
+		if err := upload(apikey, filepath, b); err != nil {
 			return err
-		}
-
-		req.Header.Add("AccessKey", apikey)
-		req.Header.Add("Content-Type", "application/octet-stream")
-
-		res, err := http.DefaultClient.Do(req)
-		if err != nil {
-			return err
-		}
-		defer res.Body.Close()
-
-		body, err := io.ReadAll(res.Body)
-		if err != nil {
-			return err
-		}
-
-		if res.StatusCode != http.StatusCreated {
-			return fmt.Errorf("Error uploading: %s", string(body))
 		}
 
 		fmt.Printf("Uploaded %s\n", name)
+	}
 
+	return nil
+}
+
+func upload(apikey string, filepath string, content io.Reader) error {
+	url := fmt.Sprintf("https://se.storage.bunnycdn.com/go-asamfab-fi/%s", filepath)
+
+	req, err := http.NewRequest("PUT", url, content)
+	if err != nil {
+		return err
+	}
+
+	req.Header.Add("AccessKey", apikey)
+	req.Header.Add("Content-Type", "application/octet-stream")
+
+	res, err := http.DefaultClient.Do(req)
+	if err != nil {
+		return err
+	}
+	defer res.Body.Close()
+
+	body, err := io.ReadAll(res.Body)
+	if err != nil {
+		return err
+	}
+
+	if res.StatusCode != http.StatusCreated {
+		return fmt.Errorf("Error uploading: %s", string(body))
 	}
 
 	return nil
