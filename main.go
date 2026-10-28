@@ -19,6 +19,7 @@ func run(args []string) error {
 
 	commands := map[string]func(opts Options) error{
 		"apply": apply,
+		"plan":  plan,
 	}
 
 	if len(args) < 1 {
@@ -32,7 +33,7 @@ func run(args []string) error {
 
 	opts := Options{
 		Args:   args[1:],
-		ApiKey: os.Getenv("BUNNY_STORAGE_APIKEY"),
+		ApiKey: os.Getenv("BUNNY_APIKEY"),
 	}
 
 	if err := cmd(opts); err != nil {
