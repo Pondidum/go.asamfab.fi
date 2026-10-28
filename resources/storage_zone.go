@@ -13,13 +13,8 @@ func (sz *StorageZone) ApiPath() string      { return "storagezone" }
 
 func (sz *StorageZone) Get(apikey string) (Resource, error) {
 
-	data, err := get(apikey, "storagezone")
+	remote, err := get[[]*StorageZone](apikey, "storagezone")
 	if err != nil {
-		return nil, err
-	}
-
-	remote := []*StorageZone{}
-	if err := json.Unmarshal(data, &remote); err != nil {
 		return nil, err
 	}
 
