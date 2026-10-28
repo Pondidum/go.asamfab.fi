@@ -2,19 +2,34 @@ package main
 
 import (
 	"asamfab/resources"
+	"encoding/json"
 	"fmt"
 	"maps"
 	"reflect"
 	"strings"
 )
 
-func Diff(local resources.Resource, remote resources.Resource) (*diff, error) {
-	lp, err := local.Props()
+func toMap(r resources.Resource) (map[string]any, error) {
+	b, err := json.Marshal(r)
 	if err != nil {
 		return nil, err
 	}
 
-	rp, err := remote.Props()
+	m := map[string]any{}
+	if err := json.Unmarshal(b, &m); err != nil {
+		return nil, err
+	}
+
+	return m, nil
+}
+
+func Diff(local resources.Resource, remote resources.Resource) (*diff, error) {
+	lp, err := toMap(local)
+	if err != nil {
+		return nil, err
+	}
+
+	rp, err := toMap(remote)
 	if err != nil {
 		return nil, err
 	}
