@@ -10,7 +10,6 @@ type StorageZone struct {
 }
 
 func (sz *StorageZone) ResourceName() string { return sz.Name }
-func (sz *StorageZone) ApiPath() string      { return "storagezone" }
 
 func (sz *StorageZone) Get(apikey string) (Resource, error) {
 

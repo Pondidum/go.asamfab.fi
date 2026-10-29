@@ -34,7 +34,6 @@ type Trigger struct {
 }
 
 func (pz *PullZone) ResourceName() string { return pz.Name }
-func (pz *PullZone) ApiPath() string      { return "pullzone" }
 
 func (pz *PullZone) Get(apikey string) (Resource, error) {
 	data, err := get[[]*PullZone](apikey, "pullzone")
