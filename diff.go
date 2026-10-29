@@ -2,7 +2,6 @@ package main
 
 import (
 	"asamfab/resources"
-	"encoding/json"
 	"fmt"
 	"maps"
 	"reflect"
@@ -10,14 +9,15 @@ import (
 )
 
 func toMap(r resources.Resource) (map[string]any, error) {
-	b, err := json.Marshal(r)
-	if err != nil {
-		return nil, err
-	}
 
 	m := map[string]any{}
-	if err := json.Unmarshal(b, &m); err != nil {
-		return nil, err
+	v := reflect.ValueOf(r).Elem()
+	t := reflect.TypeOf(r).Elem()
+	for i := range v.NumField() {
+		val := v.Field(i).Interface()
+		key := t.Field(i).Name
+
+		m[key] = val
 	}
 
 	return m, nil
