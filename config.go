@@ -2,12 +2,15 @@ package main
 
 import "asamfab/resources"
 
+var storage = &resources.StorageZone{
+	ID:                 resources.Generated(),
+	Name:               "go-asamfab-fi",
+	Region:             "SE",
+	ReplicationRegions: []string{"LA"},
+}
+
 var components = []resources.Resource{
-	&resources.StorageZone{
-		Name:               "go-asamfab-fi",
-		Region:             "SE",
-		ReplicationRegions: []string{"LA"},
-	},
+	storage,
 	&resources.PullZone{
 		Name:    "go-asamfab-fi",
 		Enabled: true,
@@ -15,7 +18,7 @@ var components = []resources.Resource{
 			{Value: "go-asamfab-fi.b-cdn.net"},
 			{Value: "go.asamfab.fi"},
 		},
-		StorageZoneId: 2007187,
+		StorageZoneId: storage.ID,
 		EdgeRules: []resources.EdgeRule{
 			{
 				ActionType:       1,
