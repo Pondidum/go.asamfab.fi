@@ -2,22 +2,23 @@ package main
 
 import "asamfab/resources"
 
-var storage = &resources.StorageZone{
-	ID:                 resources.Generated(),
-	Name:               "go-asamfab-fi",
-	Region:             "SE",
-	ReplicationRegions: []string{"LA"},
-}
+func Config() []resources.Resource {
 
-var components = []resources.Resource{
-	storage,
-	&resources.PullZone{
+	storage := &resources.StorageZone{
+		ID:                 resources.Generated(),
+		Name:               "go-asamfab-fi",
+		Region:             "SE",
+		ReplicationRegions: []string{"LA"},
+	}
+
+	pullzone := &resources.PullZone{
 		Name:    "go-asamfab-fi",
 		Enabled: true,
 		Hostnames: []resources.Host{
 			{Value: "go-asamfab-fi.b-cdn.net"},
 			{Value: "go.asamfab.fi"},
 		},
+		OriginType:    2,
 		StorageZoneId: storage.ID,
 		EdgeRules: []resources.EdgeRule{
 			{
@@ -44,5 +45,10 @@ var components = []resources.Resource{
 				OrderIndex:          0,
 			},
 		},
-	},
+	}
+
+	return []resources.Resource{
+		storage,
+		pullzone,
+	}
 }

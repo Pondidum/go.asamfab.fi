@@ -1,11 +1,13 @@
 package resources
 
 type PullZone struct {
-	Name          string
-	Enabled       bool
-	Hostnames     []Host
-	StorageZoneId ResolvedInt
-	EdgeRules     []EdgeRule
+	Name             string
+	Enabled          bool
+	Hostnames        []Host
+	StorageZoneId    ResolvedInt
+	EdgeRules        []EdgeRule
+	OriginType       int
+	EnableWebSockets bool
 }
 
 type Host struct {

@@ -7,7 +7,7 @@ import (
 
 func plan(options Options) error {
 
-	for _, resource := range components {
+	for _, resource := range Config() {
 		remote, err := resource.Get(options.ApiKey)
 		if err == resources.ErrNotFound {
 			fmt.Printf("%T %s: create\n", resource, resource.ResourceName())
