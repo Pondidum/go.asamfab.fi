@@ -12,8 +12,7 @@ type StorageZone struct {
 func (sz *StorageZone) ResourceName() string { return sz.Name }
 
 func (sz *StorageZone) Get(apikey string) (Resource, error) {
-
-	remote, err := get[[]*StorageZone](apikey, "storagezone")
+	remote, err := get[[]*StorageZone](apikey, "https://api.bunny.net/storagezone")
 	if err != nil {
 		return nil, err
 	}

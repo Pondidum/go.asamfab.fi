@@ -36,7 +36,7 @@ type Trigger struct {
 func (pz *PullZone) ResourceName() string { return pz.Name }
 
 func (pz *PullZone) Get(apikey string) (Resource, error) {
-	data, err := get[[]*PullZone](apikey, "pullzone")
+	data, err := get[[]*PullZone](apikey, "https://api.bunny.net/pullzone")
 	if err != nil {
 		return nil, err
 	}

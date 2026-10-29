@@ -10,8 +10,7 @@ import (
 
 var ErrNotFound = errors.New("Not Found")
 
-func get[T any](apikey string, path string) (T, error) {
-	url := fmt.Sprintf("https://api.bunny.net/%s", path)
+func get[T any](apikey string, url string) (T, error) {
 	remote := new(T)
 
 	req, err := http.NewRequest("GET", url, nil)
