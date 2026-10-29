@@ -1,6 +1,7 @@
 package main
 
 import (
+	"flag"
 	"fmt"
 	"maps"
 	"os"
@@ -32,9 +33,16 @@ func run(args []string) error {
 	}
 
 	opts := Options{
-		Args:   args[1:],
 		ApiKey: os.Getenv("BUNNY_APIKEY"),
 	}
+
+	f := flag.NewFlagSet("", flag.ContinueOnError)
+	f.BoolVar(&opts.Verbose, "verbose", false, "")
+	if err := f.Parse(args[1:]); err != nil {
+		return err
+	}
+
+	opts.Args = f.Args()
 
 	if err := cmd(opts); err != nil {
 		return err
@@ -45,6 +53,7 @@ func run(args []string) error {
 }
 
 type Options struct {
-	Args   []string
-	ApiKey string
+	Args    []string
+	ApiKey  string
+	Verbose bool
 }
