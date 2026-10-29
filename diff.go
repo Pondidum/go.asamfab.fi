@@ -44,7 +44,9 @@ func Diff(local resources.Resource, remote resources.Resource) (*diff, error) {
 	for lk, lv := range lp {
 
 		if rv, found := rp[lk]; found {
-			if reflect.DeepEqual(rv, lv) {
+			if ri, ok := lv.(generatable); ok && ri.Generated() {
+				d.Unchanged[lk] = rv
+			} else if reflect.DeepEqual(rv, lv) {
 				d.Unchanged[lk] = lv
 			} else {
 				d.Changes[lk] = change{Old: rv, New: lv}
@@ -58,6 +60,10 @@ func Diff(local resources.Resource, remote resources.Resource) (*diff, error) {
 	maps.Copy(d.Removals, rp)
 
 	return d, nil
+}
+
+type generatable interface {
+	Generated() bool
 }
 
 type diff struct {
