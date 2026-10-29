@@ -5,32 +5,32 @@ import (
 	"fmt"
 )
 
-func Generated() ResolvedInt {
-	return ResolvedInt{generated: true}
+func Generated[T any]() Resolved[T] {
+	return Resolved[T]{generated: true}
 }
 
-func Resolve(val int) ResolvedInt {
-	return ResolvedInt{value: val}
+func Resolve[T any](val T) Resolved[T] {
+	return Resolved[T]{value: val}
 }
 
-type ResolvedInt struct {
-	value     int
+type Resolved[T any] struct {
+	value     T
 	generated bool
 }
 
-func (ri ResolvedInt) Generated() bool { return ri.generated }
+func (ri Resolved[T]) Generated() bool { return ri.generated }
 
-func (ri *ResolvedInt) UnmarshalJSON(data []byte) error {
+func (ri *Resolved[T]) UnmarshalJSON(data []byte) error {
 	return json.Unmarshal(data, &ri.value)
 }
 
-func (ri ResolvedInt) MarshalJSON() ([]byte, error) {
+func (ri Resolved[T]) MarshalJSON() ([]byte, error) {
 	return json.Marshal(ri.value)
 }
 
-func (ri ResolvedInt) GoString() string {
+func (ri Resolved[T]) GoString() string {
 	return fmt.Sprint(ri.value)
 }
-func (ri ResolvedInt) String() string {
+func (ri Resolved[T]) String() string {
 	return fmt.Sprint(ri.value)
 }

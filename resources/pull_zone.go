@@ -4,7 +4,7 @@ type PullZone struct {
 	Name             string
 	Enabled          bool
 	Hostnames        []Host
-	StorageZoneId    ResolvedInt
+	StorageZoneId    Resolved[int]
 	EdgeRules        []EdgeRule
 	OriginType       int
 	EnableWebSockets bool

@@ -5,7 +5,7 @@ import "asamfab/resources"
 func Config() []resources.Resource {
 
 	storage := &resources.StorageZone{
-		ID:                 resources.Generated(),
+		ID:                 resources.Generated[int](),
 		Name:               "go-asamfab-fi",
 		Region:             "SE",
 		ReplicationRegions: []string{"LA"},

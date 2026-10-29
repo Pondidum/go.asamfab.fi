@@ -1,7 +1,7 @@
 package resources
 
 type StorageZone struct {
-	ID                 ResolvedInt
+	ID                 Resolved[int]
 	Name               string
 	ZoneTier           int
 	Region             string
