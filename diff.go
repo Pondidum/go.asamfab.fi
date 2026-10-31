@@ -8,7 +8,7 @@ import (
 	"strings"
 )
 
-func toMap(r resources.Resource) (map[string]any, error) {
+func toMap(r any) (map[string]any, error) {
 
 	m := map[string]any{}
 	v := reflect.ValueOf(r).Elem()
@@ -23,7 +23,7 @@ func toMap(r resources.Resource) (map[string]any, error) {
 	return m, nil
 }
 
-func Diff(local resources.Resource, remote resources.Resource) (*diff, error) {
+func Diff(local any, remote any) (*diff, error) {
 	lp, err := toMap(local)
 	if err != nil {
 		return nil, err
@@ -35,6 +35,7 @@ func Diff(local resources.Resource, remote resources.Resource) (*diff, error) {
 	}
 
 	d := &diff{
+		Generated: map[string]any{},
 		Changes:   map[string]change{},
 		Additions: map[string]any{},
 		Unchanged: map[string]any{},
@@ -45,7 +46,7 @@ func Diff(local resources.Resource, remote resources.Resource) (*diff, error) {
 
 		if rv, found := rp[lk]; found {
 			if ri, ok := lv.(generatable); ok && ri.Generated() {
-				d.Unchanged[lk] = rv
+				d.Generated[lk] = rv
 			} else if reflect.DeepEqual(rv, lv) {
 				d.Unchanged[lk] = lv
 			} else {
@@ -67,6 +68,7 @@ type generatable interface {
 }
 
 type diff struct {
+	Generated map[string]any
 	Unchanged map[string]any
 	Changes   map[string]change
 	Additions map[string]any
@@ -79,8 +81,21 @@ func (d *diff) Changed() bool {
 		len(d.Removals) > 0
 }
 
+func (d *diff) Apply(resource resources.Resource) {
+
+	r := reflect.ValueOf(resource).Elem()
+
+	for k, v := range d.Generated {
+		field := r.FieldByName(k)
+		field.Set(reflect.ValueOf(v))
+	}
+}
+
 func (d *diff) String() string {
 	sb := &strings.Builder{}
+	for k, v := range d.Generated {
+		fmt.Fprintf(sb, "    %s: %v\n", k, v)
+	}
 	for k, v := range d.Unchanged {
 		fmt.Fprintf(sb, "    %s: %v\n", k, v)
 	}

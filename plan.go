@@ -22,6 +22,8 @@ func plan(options Options) error {
 			return err
 		}
 
+		diff.Apply(resource)
+
 		if diff.Changed() || options.Verbose {
 			fmt.Printf("%T: %s\n", resource, resource.ResourceName())
 			fmt.Println(diff.String())

@@ -7,6 +7,9 @@ type StorageZone struct {
 	Region             string
 	ReplicationRegions []string
 	StorageZoneType    int
+
+	StorageHostname Resolved[string]
+	Password        Resolved[string]
 }
 
 func (sz *StorageZone) ResourceName() string { return sz.Name }

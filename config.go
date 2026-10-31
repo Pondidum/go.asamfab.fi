@@ -1,6 +1,17 @@
 package main
 
-import "asamfab/resources"
+import (
+	"asamfab/resources"
+	"os"
+)
+
+func readFile(path string) string {
+	content, err := os.ReadFile(path)
+	if err != nil {
+		panic(err)
+	}
+	return string(content)
+}
 
 func Config() []resources.Resource {
 
@@ -9,6 +20,18 @@ func Config() []resources.Resource {
 		Name:               "go-asamfab-fi",
 		Region:             "SE",
 		ReplicationRegions: []string{"LA"},
+		Password:           resources.Generated[string](),
+		StorageHostname:    resources.Generated[string](),
+	}
+
+	files := &resources.StorageZoneFiles{
+		Name:        storage.Name,
+		StorageZone: storage,
+		Files: map[string]string{
+			"index.html":      readFile("content/index.html"),
+			"lab/index.html":  readFile("content/lab/index.html"),
+			"goes/index.html": readFile("content/goes/index.html"),
+		},
 	}
 
 	pullzone := &resources.PullZone{
@@ -18,8 +41,9 @@ func Config() []resources.Resource {
 			{Value: "go-asamfab-fi.b-cdn.net"},
 			{Value: "go.asamfab.fi"},
 		},
-		OriginType:    2,
-		StorageZoneId: storage.ID,
+		OriginType:       2,
+		StorageZoneId:    storage.ID,
+		EnableWebSockets: true,
 		EdgeRules: []resources.EdgeRule{
 			{
 				ActionType:       1,
@@ -50,5 +74,6 @@ func Config() []resources.Resource {
 	return []resources.Resource{
 		storage,
 		pullzone,
+		files,
 	}
 }

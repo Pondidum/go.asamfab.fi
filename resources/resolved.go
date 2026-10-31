@@ -19,6 +19,7 @@ type Resolved[T any] struct {
 }
 
 func (ri Resolved[T]) Generated() bool { return ri.generated }
+func (ri Resolved[T]) Value() T        { return ri.value }
 
 func (ri *Resolved[T]) UnmarshalJSON(data []byte) error {
 	return json.Unmarshal(data, &ri.value)
