@@ -1,6 +1,19 @@
 package resources
 
+import "os"
+
 type Resource interface {
 	ResourceName() string
-	Get(apikey string) (Resource, error)
+	Get(bunny *BunnyClient) (Resource, error)
+	PopulateGenerated(source Resource)
+}
+
+func NewBunny() *BunnyClient {
+	return &BunnyClient{
+		Apikey: os.Getenv("BUNNY_APIKEY"),
+	}
+}
+
+type BunnyClient struct {
+	Apikey string
 }

@@ -35,11 +35,18 @@ type Trigger struct {
 
 func (pz *PullZone) ResourceName() string { return pz.Name }
 
-func (pz *PullZone) Get(apikey string) (Resource, error) {
-	data, err := get[[]*PullZone](apikey, "https://api.bunny.net/pullzone")
+func (pz *PullZone) Get(bunny *BunnyClient) (Resource, error) {
+	data, err := get[[]*PullZone](bunny.Apikey, "https://api.bunny.net/pullzone")
 	if err != nil {
 		return nil, err
 	}
 
 	return data[0], nil
+}
+func (pz *PullZone) PopulateGenerated(source Resource) {
+	remote := source.(*PullZone)
+
+	if pz.StorageZoneId.Generated() {
+		pz.StorageZoneId.Set(remote.StorageZoneId.Value())
+	}
 }

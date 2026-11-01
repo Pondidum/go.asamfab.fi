@@ -9,37 +9,56 @@ import (
 )
 
 type StorageZoneFiles struct {
-	Name        string
-	StorageZone *StorageZone `json:"-"`
-
+	Name  string
 	Files map[string]string
 }
 
 func (sz *StorageZoneFiles) ResourceName() string { return sz.Name }
 
-func (sz *StorageZoneFiles) Get(apikey string) (Resource, error) {
+func (sz *StorageZoneFiles) Get(bunny *BunnyClient) (Resource, error) {
+
+	zone, err := sz.getStorageZone(bunny)
+	if err != nil {
+		return nil, err
+	}
 
 	remoteFiles := map[string]string{}
-	if err := sz.makeFileList(remoteFiles, sz.Name+"/"); err != nil {
+	if err := sz.makeFileList(zone, remoteFiles, sz.Name+"/"); err != nil {
 		return nil, err
 	}
 
 	return &StorageZoneFiles{
-		Name:        sz.Name,
-		StorageZone: sz.StorageZone,
-		Files:       remoteFiles,
+		Name:  sz.Name,
+		Files: remoteFiles,
 	}, nil
 }
 
-func (sz *StorageZoneFiles) makeFileList(files map[string]string, path string) error {
+func (sz *StorageZoneFiles) getStorageZone(bunny *BunnyClient) (*StorageZone, error) {
+	remote, err := get[[]*StorageZone](bunny.Apikey, "https://api.bunny.net/storagezone")
+	if err != nil {
+		return nil, err
+	}
 
-	u, err := url.Parse("https://" + sz.StorageZone.StorageHostname.Value())
+	for _, zone := range remote {
+		if zone.Name == sz.Name {
+			return zone, nil
+		}
+	}
+	return nil, ErrNotFound
+}
+
+func (sz *StorageZoneFiles) PopulateGenerated(source Resource) {
+}
+
+func (sz *StorageZoneFiles) makeFileList(zone *StorageZone, files map[string]string, path string) error {
+
+	u, err := url.Parse("https://" + zone.StorageHostname.Value())
 	if err != nil {
 		return err
 	}
 	u.Path = path
 
-	entries, err := get[[]*File](sz.StorageZone.Password.Value(), u.String())
+	entries, err := get[[]*File](zone.Password.Value(), u.String())
 	if err != nil {
 		return err
 	}
@@ -48,11 +67,11 @@ func (sz *StorageZoneFiles) makeFileList(files map[string]string, path string) e
 		entrypath := entry.Path + entry.ObjectName
 
 		if entry.IsDirectory {
-			if err := sz.makeFileList(files, entrypath+"/"); err != nil {
+			if err := sz.makeFileList(zone, files, entrypath+"/"); err != nil {
 				return err
 			}
 		} else {
-			content, err := sz.fetchContent(entrypath)
+			content, err := sz.fetchContent(zone, entrypath)
 			if err != nil {
 				return err
 			}
@@ -66,21 +85,19 @@ func (sz *StorageZoneFiles) makeFileList(files map[string]string, path string) e
 	return nil
 }
 
-func (sz *StorageZoneFiles) fetchContent(path string) ([]byte, error) {
-	u, err := url.Parse("https://" + sz.StorageZone.StorageHostname.Value())
+func (sz *StorageZoneFiles) fetchContent(zone *StorageZone, path string) ([]byte, error) {
+	u, err := url.Parse("https://" + zone.StorageHostname.Value())
 	if err != nil {
 		return nil, err
 	}
 	u.Path = path
-
-	fmt.Println("fetch", u.String())
 
 	req, err := http.NewRequest("GET", u.String(), nil)
 	if err != nil {
 		return nil, err
 	}
 
-	req.Header.Add("AccessKey", sz.StorageZone.Password.Value())
+	req.Header.Add("AccessKey", zone.Password.Value())
 
 	res, err := http.DefaultClient.Do(req)
 	if err != nil {
@@ -100,8 +117,6 @@ func (sz *StorageZoneFiles) fetchContent(path string) ([]byte, error) {
 }
 
 type File struct {
-	// Guid string
-	// StorageZoneName string
 	Path        string
 	ObjectName  string
 	IsDirectory bool

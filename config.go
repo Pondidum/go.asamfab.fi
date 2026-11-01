@@ -25,8 +25,7 @@ func Config() []resources.Resource {
 	}
 
 	files := &resources.StorageZoneFiles{
-		Name:        storage.Name,
-		StorageZone: storage,
+		Name: storage.Name,
 		Files: map[string]string{
 			"index.html":      readFile("content/index.html"),
 			"lab/index.html":  readFile("content/lab/index.html"),

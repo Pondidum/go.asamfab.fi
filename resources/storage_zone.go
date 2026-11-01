@@ -14,8 +14,8 @@ type StorageZone struct {
 
 func (sz *StorageZone) ResourceName() string { return sz.Name }
 
-func (sz *StorageZone) Get(apikey string) (Resource, error) {
-	remote, err := get[[]*StorageZone](apikey, "https://api.bunny.net/storagezone")
+func (sz *StorageZone) Get(bunny *BunnyClient) (Resource, error) {
+	remote, err := get[[]*StorageZone](bunny.Apikey, "https://api.bunny.net/storagezone")
 	if err != nil {
 		return nil, err
 	}
@@ -27,4 +27,17 @@ func (sz *StorageZone) Get(apikey string) (Resource, error) {
 	}
 
 	return nil, ErrNotFound
+}
+
+func (sz *StorageZone) PopulateGenerated(source Resource) {
+	remote := source.(*StorageZone)
+	if sz.ID.Generated() {
+		sz.ID.Set(remote.ID.Value())
+	}
+	if sz.StorageHostname.Generated() {
+		sz.StorageHostname.Set(remote.StorageHostname.Value())
+	}
+	if sz.Password.Generated() {
+		sz.Password.Set(remote.Password.Value())
+	}
 }
