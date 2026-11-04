@@ -2,9 +2,11 @@ package main
 
 import (
 	"asamfab/resources"
+	"encoding/json"
 	"fmt"
-	"reflect"
-	"strings"
+	"os"
+	"os/exec"
+	"path"
 )
 
 func plan(opts Options) error {
@@ -22,7 +24,10 @@ func plan(opts Options) error {
 		return err
 	}
 
-	diffState(localState, remoteState)
+	if err := diffState(localState, remoteState); err != nil {
+		return err
+	}
+
 	return nil
 }
 
@@ -54,99 +59,58 @@ func combineState(config []resources.Resource, remoteState *State) (*State, erro
 	}, nil
 }
 
-func diffState(localState *State, remoteState *State) any {
+func diffState(localState *State, remoteState *State) error {
 
-	for i, local := range localState.Resources {
-		remote := remoteState.Resources[i]
+	dir, err := os.MkdirTemp("", "asamfab-*")
+	if err != nil {
+		return err
+	}
 
-		if reflect.DeepEqual(local, remote) {
-			fmt.Printf("%T %s: no changes\n", local, local.ResourceName())
-		} else {
-			fmt.Printf("%T %s\n", local, local.ResourceName())
-			fmt.Println(printDiff(local, remote, ""))
+	localPath := path.Join(dir, "local.json")
+	remotePath := path.Join(dir, "remote.json")
+
+	if err := writeToDisk(localPath, localState); err != nil {
+		return err
+	}
+
+	if err := writeToDisk(remotePath, remoteState); err != nil {
+		return err
+	}
+
+	cmd := exec.Command("delta", remotePath, localPath)
+	cmd.Stdin = os.Stdin
+	cmd.Stdout = os.Stdout
+	cmd.Stderr = os.Stderr
+
+	switch err := cmd.Run().(type) {
+	case *exec.ExitError:
+		if err.ExitCode() == 1 {
+			fmt.Println("files differed")
 		}
+	default:
+		return err
+	}
+	return nil
+}
+
+func writeToDisk(path string, content any) error {
+
+	file, err := os.Create(path)
+	if err != nil {
+		return err
+	}
+	defer file.Close()
+
+	enc := json.NewEncoder(file)
+	enc.SetIndent("", "  ")
+	enc.SetEscapeHTML(false)
+	if err := enc.Encode(content); err != nil {
+		return err
 	}
 
 	return nil
 }
 
-func trimValue(val any) string {
-	s := fmt.Sprint(val)
-	s = strings.ReplaceAll(s, "\n", "\\n")
-	if len(s) > 50 {
-		return s[:50]
-	}
-	return s
-}
-
-func printDiff(localState, remoteState any, prefix string) string {
-
-	sb := &strings.Builder{}
-
-	lf := fieldsOf(localState)
-	rf := fieldsOf(remoteState)
-
-	for i, local := range lf {
-		remote := rf[i]
-
-		lv := local.Value.Interface()
-		rv := remote.Value.Interface()
-
-		if reflect.DeepEqual(lv, rv) {
-			fmt.Fprintf(sb, "  %s: %v\n", local.Key, trimValue(lv))
-			continue
-		}
-
-		if local.Value.Kind() == reflect.Map {
-			sb.WriteString(printDiff(lv, rv, prefix+"  "))
-			continue
-		}
-
-		fmt.Fprintf(sb, "  %s: %v -> %v\n", local.Key, trimValue(rv), trimValue(lv))
-	}
-
-	return sb.String()
-}
-
 type State struct {
 	Resources []resources.Resource
-}
-
-func fieldsOf(r any) []field {
-
-	v := reflect.ValueOf(r) //.Elem()
-	if v.Kind() == reflect.Pointer || v.Kind() == reflect.Interface {
-		v = v.Elem()
-	}
-
-	t := reflect.TypeOf(r)
-	if t.Kind() == reflect.Pointer || t.Kind() == reflect.Interface {
-		t = t.Elem()
-	}
-
-	if v.Kind() == reflect.Map {
-		fields := []field{}
-		itr := v.MapRange()
-		for itr.Next() {
-			fields = append(fields, field{
-				Key:   itr.Key().String(),
-				Value: itr.Value(),
-			})
-		}
-		return fields
-	}
-
-	fields := make([]field, 0, v.NumField())
-	for i := range v.NumField() {
-		fields = append(fields, field{
-			Key:   t.Field(i).Name,
-			Value: v.Field(i),
-		})
-	}
-	return fields
-}
-
-type field struct {
-	Key   string
-	Value reflect.Value
 }
