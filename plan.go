@@ -66,15 +66,39 @@ func diffState(localState *State, remoteState *State) error {
 		return err
 	}
 
-	localPath := path.Join(dir, "local.json")
-	remotePath := path.Join(dir, "remote.json")
+	for i, lr := range localState.Resources {
+		rr := remoteState.Resources[i]
 
-	if err := writeToDisk(localPath, localState); err != nil {
-		return err
+		diffResult, err := diffResource(dir, lr, rr)
+		if err != nil {
+			return err
+		}
+
+		fmt.Printf("%T.%s: ", lr, lr.ResourceName())
+		if diffResult.Different {
+			fmt.Println("changed")
+		} else {
+			fmt.Println("No changes")
+		}
 	}
 
-	if err := writeToDisk(remotePath, remoteState); err != nil {
-		return err
+	return nil
+}
+
+type diffResult struct {
+	Different bool
+}
+
+func diffResource(dir string, lr resources.Resource, rr resources.Resource) (diffResult, error) {
+	localPath := path.Join(dir, fmt.Sprintf("%T.%s.local.json", lr, lr.ResourceName()))
+	remotePath := path.Join(dir, fmt.Sprintf("%T.%s.remote.json", lr, lr.ResourceName()))
+
+	if err := writeToDisk(localPath, lr); err != nil {
+		return diffResult{}, err
+	}
+
+	if err := writeToDisk(remotePath, rr); err != nil {
+		return diffResult{}, err
 	}
 
 	cmd := exec.Command("delta", remotePath, localPath)
@@ -85,14 +109,16 @@ func diffState(localState *State, remoteState *State) error {
 	switch err := cmd.Run().(type) {
 	case *exec.ExitError:
 		if err.ExitCode() == 1 {
-			fmt.Println("files differed")
+			return diffResult{
+				Different: true,
+			}, nil
 		}
 	default:
-		return err
+		return diffResult{}, err
 	}
-	return nil
-}
 
+	return diffResult{}, nil
+}
 func writeToDisk(path string, content any) error {
 
 	file, err := os.Create(path)
