@@ -24,8 +24,18 @@ func plan(opts Options) error {
 		return err
 	}
 
-	if err := diffState(localState, remoteState); err != nil {
+	diff, err := diffState(localState, remoteState)
+	if err != nil {
 		return err
+	}
+
+	for _, dr := range diff {
+		fmt.Printf("%T.%s: ", dr.Local, dr.Local.ResourceName())
+		if dr.Different {
+			fmt.Println("changed")
+		} else {
+			fmt.Println("No changes")
+		}
 	}
 
 	return nil
@@ -59,34 +69,33 @@ func combineState(config []resources.Resource, remoteState *State) (*State, erro
 	}, nil
 }
 
-func diffState(localState *State, remoteState *State) error {
+func diffState(localState *State, remoteState *State) ([]diffResult, error) {
 
 	dir, err := os.MkdirTemp("", "asamfab-*")
 	if err != nil {
-		return err
+		return nil, err
 	}
+
+	results := []diffResult{}
 
 	for i, lr := range localState.Resources {
 		rr := remoteState.Resources[i]
 
 		diffResult, err := diffResource(dir, lr, rr)
 		if err != nil {
-			return err
+			return nil, err
 		}
 
-		fmt.Printf("%T.%s: ", lr, lr.ResourceName())
-		if diffResult.Different {
-			fmt.Println("changed")
-		} else {
-			fmt.Println("No changes")
-		}
+		results = append(results, diffResult)
 	}
 
-	return nil
+	return results, nil
 }
 
 type diffResult struct {
 	Different bool
+	Local     resources.Resource
+	Remote    resources.Resource
 }
 
 func diffResource(dir string, lr resources.Resource, rr resources.Resource) (diffResult, error) {
@@ -106,18 +115,21 @@ func diffResource(dir string, lr resources.Resource, rr resources.Resource) (dif
 	cmd.Stdout = os.Stdout
 	cmd.Stderr = os.Stderr
 
+	result := diffResult{
+		Local:  lr,
+		Remote: rr,
+	}
+
 	switch err := cmd.Run().(type) {
 	case *exec.ExitError:
 		if err.ExitCode() == 1 {
-			return diffResult{
-				Different: true,
-			}, nil
+			result.Different = true
 		}
 	default:
-		return diffResult{}, err
+		return result, err
 	}
 
-	return diffResult{}, nil
+	return result, nil
 }
 func writeToDisk(path string, content any) error {
 
