@@ -43,6 +43,11 @@ func (pz *PullZone) Get(bunny *BunnyClient) (Resource, error) {
 
 	return data[0], nil
 }
+
+func (pz *PullZone) Put(bunny *BunnyClient, remote Resource) error {
+	return nil
+}
+
 func (pz *PullZone) PopulateGenerated(source Resource) {
 	remote := source.(*PullZone)
 

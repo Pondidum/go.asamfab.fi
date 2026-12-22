@@ -29,6 +29,10 @@ func (sz *StorageZone) Get(bunny *BunnyClient) (Resource, error) {
 	return nil, ErrNotFound
 }
 
+func (sz *StorageZone) Put(bunny *BunnyClient, remote Resource) error {
+	return nil
+}
+
 func (sz *StorageZone) PopulateGenerated(source Resource) {
 	remote := source.(*StorageZone)
 	if sz.ID.Generated() {
