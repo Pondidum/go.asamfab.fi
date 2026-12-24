@@ -1,28 +1,24 @@
 package resources
 
-import (
-	"net/url"
-)
-
 type StorageZoneFiles struct {
 	Name  string
 	Files map[string]string
 
-	zone *StorageZone
+	client *BunnyStorageClient
 }
 
 func (sz *StorageZoneFiles) ResourceName() string { return sz.Name }
 
 func (sz *StorageZoneFiles) Get(bunny *BunnyClient) (Resource, error) {
 
-	var err error
-	if sz.zone, err = sz.getStorageZone(bunny); err != nil {
+	zone, err := getStorageZone(bunny, sz.Name)
+	if err != nil {
 		return nil, err
 	}
 
-	storage := NewStorageClient(sz.zone.StorageHostname.Value(), sz.Name, sz.zone.Password.String())
+	sz.client = NewStorageClient(zone.StorageHostname.Value(), sz.Name, zone.Password.String())
 
-	files, err := storage.ListFiles("/")
+	files, err := sz.client.ListFiles("/")
 	if err != nil {
 		return nil, err
 	}
@@ -30,7 +26,7 @@ func (sz *StorageZoneFiles) Get(bunny *BunnyClient) (Resource, error) {
 	remoteFiles := map[string]string{}
 
 	for _, key := range files {
-		content, err := storage.GetFile(key)
+		content, err := sz.client.GetFile(key)
 		if err != nil {
 			return nil, err
 		}
@@ -49,13 +45,7 @@ func (sz *StorageZoneFiles) Put(bunny *BunnyClient, remote Resource) error {
 	for name, content := range sz.Files {
 		remoteContent, found := remoteFiles[name]
 		if !found || content != remoteContent {
-			u, err := url.Parse("https://" + sz.zone.StorageHostname.Value())
-			if err != nil {
-				return err
-			}
-			u.Path = sz.Name + "/" + name
-
-			if err := put(sz.zone.Password.Value(), u.String(), []byte(content)); err != nil {
+			if err := sz.client.PutFile(name, []byte(content)); err != nil {
 				return err
 			}
 		}
@@ -63,13 +53,7 @@ func (sz *StorageZoneFiles) Put(bunny *BunnyClient, remote Resource) error {
 	}
 
 	for name := range remoteFiles {
-		u, err := url.Parse("https://" + sz.zone.StorageHostname.Value())
-		if err != nil {
-			return err
-		}
-		u.Path = sz.Name + "/" + name
-
-		if err := del(sz.zone.Password.Value(), u.String()); err != nil {
+		if err := sz.client.DeleteFile(name); err != nil {
 			return err
 		}
 	}
@@ -77,19 +61,19 @@ func (sz *StorageZoneFiles) Put(bunny *BunnyClient, remote Resource) error {
 	return nil
 }
 
-func (sz *StorageZoneFiles) getStorageZone(bunny *BunnyClient) (*StorageZone, error) {
+func (sz *StorageZoneFiles) PopulateGenerated(source Resource) {
+}
+
+func getStorageZone(bunny *BunnyClient, zoneName string) (*StorageZone, error) {
 	remote, err := bunny.Get[[]*StorageZone]("storagezone")
 	if err != nil {
 		return nil, err
 	}
 
 	for _, zone := range remote {
-		if zone.Name == sz.Name {
+		if zone.Name == zoneName {
 			return zone, nil
 		}
 	}
 	return nil, ErrNotFound
-}
-
-func (sz *StorageZoneFiles) PopulateGenerated(source Resource) {
 }

@@ -1,8 +1,8 @@
 package resources
 
 import (
+	"bytes"
 	"encoding/json"
-	"fmt"
 	"io"
 	"net/http"
 	"net/url"
@@ -30,19 +30,71 @@ type File struct {
 }
 
 func (sc *BunnyStorageClient) GetFile(key string) ([]byte, error) {
-	return sc.makeRequestRaw(sc.base + "/" + key)
-}
-
-func (sc *BunnyStorageClient) ListFiles(path string) ([]string, error) {
-	files := []string{}
-
-	entries, err := sc.makeRequest[[]*File](path)
+	req, err := sc.createRequest("GET", key, nil)
 	if err != nil {
 		return nil, err
 	}
 
+	body, err := doRequest(req)
+	if err != nil {
+		return nil, err
+	}
+	defer body.Close()
+
+	return io.ReadAll(body)
+}
+
+func (sc *BunnyStorageClient) PutFile(key string, content []byte) error {
+	req, err := sc.createRequest("PUT", key, bytes.NewReader(content))
+	if err != nil {
+		return nil
+	}
+	req.Header.Add("Content-Type", "application/octet-stream")
+
+	body, err := doRequest(req)
+	if err != nil {
+		return err
+	}
+	defer body.Close()
+
+	return nil
+}
+
+func (sc *BunnyStorageClient) DeleteFile(key string) error {
+
+	req, err := sc.createRequest("DELETE", key, nil)
+	if err != nil {
+		return nil
+	}
+	body, err := doRequest(req)
+	if err != nil {
+		return err
+	}
+	defer body.Close()
+
+	return nil
+}
+
+func (sc *BunnyStorageClient) ListFiles(path string) ([]string, error) {
+	req, err := sc.createRequest("GET", path, nil)
+	if err != nil {
+		return nil, err
+	}
+
+	body, err := doRequest(req)
+	if err != nil {
+		return nil, err
+	}
+	defer body.Close()
+
+	var entries []File
+	if err := json.NewDecoder(body).Decode(&entries); err != nil {
+		return nil, err
+	}
+
+	files := []string{}
 	for _, entry := range entries {
-		entrypath := entry.Path + entry.ObjectName
+		entrypath := strings.TrimPrefix(entry.Path+entry.ObjectName, "/"+sc.base+"/")
 
 		if entry.IsDirectory {
 			f, err := sc.ListFiles(entrypath + "/")
@@ -51,60 +103,27 @@ func (sc *BunnyStorageClient) ListFiles(path string) ([]string, error) {
 			}
 			files = append(files, f...)
 		} else {
-			key := strings.TrimPrefix(entrypath, "/"+sc.base+"/")
-			files = append(files, key)
+			files = append(files, entrypath)
 		}
 	}
 
 	return files, nil
 }
 
-func (sc *BunnyStorageClient) makeRequest[T any](path string) (T, error) {
-	target := new(T)
-
-	content, err := sc.makeRequestRaw(path)
-	if err != nil {
-		return *target, err
-	}
-
-	if err := json.Unmarshal(content, &target); err != nil {
-		return *target, err
-	}
-
-	return *target, nil
-}
-
-func (sc *BunnyStorageClient) makeRequestRaw(path string) ([]byte, error) {
+func (sc *BunnyStorageClient) createRequest(method string, path string, body io.Reader) (*http.Request, error) {
 	u, err := url.Parse(sc.Url)
 	if err != nil {
 		return nil, err
 	}
-	if path == "/" {
-		u.Path = sc.base + "/"
-	} else {
-		u.Path = path
+	if u.Path, err = url.JoinPath(sc.base, path); err != nil {
+		return nil, err
 	}
 
-	req, err := http.NewRequest("GET", u.String(), nil)
+	req, err := http.NewRequest(method, u.String(), body)
 	if err != nil {
 		return nil, err
 	}
 
 	req.Header.Add("AccessKey", sc.Password)
-
-	res, err := http.DefaultClient.Do(req)
-	if err != nil {
-		return nil, err
-	}
-	defer res.Body.Close()
-	body, err := io.ReadAll(res.Body)
-	if err != nil {
-		body = []byte("error reading body")
-	}
-
-	if res.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("Error %v: %s", res.Status, string(body))
-	}
-
-	return body, nil
+	return req, nil
 }
