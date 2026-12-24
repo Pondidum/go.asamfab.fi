@@ -21,40 +21,58 @@ type BunnyClient struct {
 	Apikey string
 }
 
-func (bc *BunnyClient) Get[T any](path string) (T, error) {
-	remote := new(T)
-
+func (bc *BunnyClient) createRequest(method string, path string, body io.Reader) (*http.Request, error) {
 	u, err := url.Parse(bc.Url)
 	if err != nil {
-		return *remote, err
+		return nil, err
 	}
 	u.Path = path
 
-	req, err := http.NewRequest("GET", u.String(), nil)
+	req, err := http.NewRequest(method, u.String(), body)
 	if err != nil {
-		return *remote, err
+		return nil, err
 	}
 
 	req.Header.Add("AccessKey", bc.Apikey)
+	return req, nil
+}
 
-	res, err := http.DefaultClient.Do(req)
+func (bc *BunnyClient) Get[T any](path string) (T, error) {
+	remote := new(T)
+
+	req, err := bc.createRequest("GET", path, nil)
+	if err != nil {
+		return *remote, nil
+	}
+
+	body, err := doRequest(req)
 	if err != nil {
 		return *remote, err
 	}
-	defer res.Body.Close()
+	defer body.Close()
+
+	if err := json.NewDecoder(body).Decode(&remote); err != nil {
+		return *remote, err
+	}
+
+	return *remote, nil
+}
+
+func doRequest(req *http.Request) (io.ReadCloser, error) {
+	res, err := http.DefaultClient.Do(req)
+	if err != nil {
+		return nil, err
+	}
 
 	if res.StatusCode != http.StatusOK {
+		defer res.Body.Close()
 		body, err := io.ReadAll(res.Body)
 		if err != nil {
 			body = []byte("error reading body")
 		}
 
-		return *remote, fmt.Errorf("Error %v: %s", res.Status, string(body))
+		return nil, fmt.Errorf("Error %v: %s", res.Status, string(body))
 	}
 
-	if err := json.NewDecoder(res.Body).Decode(&remote); err != nil {
-		return *remote, err
-	}
-
-	return *remote, nil
+	return res.Body, nil
 }
