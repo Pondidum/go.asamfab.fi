@@ -1,6 +1,7 @@
 package main
 
 import (
+	"asamfab/resources"
 	"flag"
 	"fmt"
 	"maps"
@@ -18,9 +19,9 @@ func main() {
 
 func run(args []string) error {
 
-	commands := map[string]func(opts Options) error{
-		"apply": apply,
-		"plan":  plan,
+	commands := map[string]func(*resources.BunnyClient, diffResult) error{
+		"apply": applyAction,
+		"plan":  planAction,
 	}
 
 	if len(args) < 1 {
@@ -44,7 +45,7 @@ func run(args []string) error {
 
 	opts.Args = f.Args()
 
-	if err := cmd(opts); err != nil {
+	if err := runCommand(opts, cmd); err != nil {
 		return err
 	}
 

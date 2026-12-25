@@ -9,8 +9,7 @@ import (
 	"path"
 )
 
-func plan(opts Options) error {
-
+func runCommand(opts Options, action func(*resources.BunnyClient, diffResult) error) error {
 	config := Config()
 
 	client := resources.NewBunny()
@@ -30,11 +29,8 @@ func plan(opts Options) error {
 	}
 
 	for _, dr := range diff {
-		fmt.Printf("%T.%s: ", dr.Local, dr.Local.ResourceName())
-		if dr.Different {
-			fmt.Println("changed")
-		} else {
-			fmt.Println("No changes")
+		if err := action(client, dr); err != nil {
+			return err
 		}
 	}
 
