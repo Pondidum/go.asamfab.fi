@@ -10,7 +10,10 @@ import (
 )
 
 func runCommand(opts Options, action func(*resources.BunnyClient, diffResult) error) error {
-	config := Config()
+	config, err := Config()
+	if err != nil {
+		return err
+	}
 
 	client := resources.NewBunny()
 	remoteState, err := readRemoteState(client, config)

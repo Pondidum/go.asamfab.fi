@@ -6,8 +6,9 @@
   <body>
     <h1>Projects</h1>
     <ul>
-      <li><a href="/lab">lab</a></li>
-      <li><a href="/goes">goes</a></li>
+    {{- range $link := .Links }}
+      <li><a href="/{{ $link.Name }}">{{ $link.Name }}</a></li>
+    {{- end }}
     </ul>
   </body>
 </html>

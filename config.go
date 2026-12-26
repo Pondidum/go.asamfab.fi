@@ -13,7 +13,15 @@ func readFile(path string) string {
 	return string(content)
 }
 
-func Config() []resources.Resource {
+func Config() ([]resources.Resource, error) {
+
+	bucket, err := GenerateContent(
+		GithubLink("pondidum", "lab"),
+		GithubLink("pondidum", "goes"),
+	)
+	if err != nil {
+		return nil, err
+	}
 
 	storage := &resources.StorageZone{
 		ID:                 resources.Generated[int](),
@@ -25,12 +33,8 @@ func Config() []resources.Resource {
 	}
 
 	files := &resources.StorageZoneFiles{
-		Name: storage.Name,
-		Files: map[string]string{
-			"index.html":      readFile("content/index.html"),
-			"lab/index.html":  readFile("content/lab/index.html"),
-			"goes/index.html": readFile("content/goes/index.html"),
-		},
+		Name:  storage.Name,
+		Files: bucket,
 	}
 
 	pullzone := &resources.PullZone{
@@ -74,5 +78,5 @@ func Config() []resources.Resource {
 		storage,
 		pullzone,
 		files,
-	}
+	}, nil
 }
