@@ -4,22 +4,16 @@ import (
 	"bytes"
 	"fmt"
 	"html/template"
-	"os"
 )
 
 func GenerateContent(links ...GoLink) (map[string]string, error) {
 
-	libraryTemplate, err := readTemplate("template_library.html")
+	tpl, err := template.ParseGlob("template_*.html")
 	if err != nil {
 		return nil, err
 	}
 
-	rootTemplate, err := readTemplate("template_root.html")
-	if err != nil {
-		return nil, err
-	}
-
-	root, err := renderTemplate(rootTemplate, map[string]any{
+	root, err := renderTemplate(tpl, "template_root.html", map[string]any{
 		"Links": links,
 	})
 	if err != nil {
@@ -32,7 +26,7 @@ func GenerateContent(links ...GoLink) (map[string]string, error) {
 
 	for _, link := range links {
 
-		content, err := renderTemplate(libraryTemplate, link)
+		content, err := renderTemplate(tpl, "template_library.html", link)
 		if err != nil {
 			return nil, err
 		}
@@ -42,28 +36,13 @@ func GenerateContent(links ...GoLink) (map[string]string, error) {
 	return files, nil
 }
 
-func renderTemplate(tpl *template.Template, data any) (string, error) {
+func renderTemplate(tpl *template.Template, name string, data any) (string, error) {
 	buf := &bytes.Buffer{}
-	if err := tpl.Execute(buf, data); err != nil {
+	if err := tpl.ExecuteTemplate(buf, name, data); err != nil {
 		return "", err
 	}
 
 	return buf.String(), nil
-}
-
-func readTemplate(name string) (*template.Template, error) {
-
-	content, err := os.ReadFile(name)
-	if err != nil {
-		return nil, err
-	}
-
-	tpl, err := template.New(".").Parse(string(content))
-	if err != nil {
-		return nil, err
-	}
-
-	return tpl, nil
 }
 
 type GoLink struct {
