@@ -18,6 +18,7 @@ func Config() ([]resources.Resource, error) {
 	bucket, err := GenerateContent(
 		GithubLink("pondidum", "lab"),
 		GithubLink("pondidum", "goes"),
+		GithubLink("pondidum", "htmc"),
 	)
 	if err != nil {
 		return nil, err
