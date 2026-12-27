@@ -64,7 +64,7 @@ func doRequest(req *http.Request) (io.ReadCloser, error) {
 		return nil, err
 	}
 
-	if res.StatusCode != http.StatusOK {
+	if res.StatusCode < 200 || res.StatusCode > 299 {
 		defer res.Body.Close()
 		body, err := io.ReadAll(res.Body)
 		if err != nil {
