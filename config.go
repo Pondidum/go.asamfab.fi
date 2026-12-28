@@ -48,7 +48,7 @@ func Config() ([]resources.Resource, error) {
 		OriginType:       2,
 		StorageZoneId:    storage.ID,
 		EnableWebSockets: true,
-		EdgeRules: []resources.EdgeRule{
+		EdgeRules: []*resources.EdgeRule{
 			{
 				ActionType:       resources.ActionTypeRedirect,
 				ActionParameter1: "https://github.com/pondidum/%{Path.0}",

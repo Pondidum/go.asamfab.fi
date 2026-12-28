@@ -1,12 +1,14 @@
 package resources
 
+import "uuid"
+
 type PullZone struct {
 	ID               Resolved[int]
 	Name             string
 	Enabled          bool
 	Hostnames        []Host
 	StorageZoneId    Resolved[int]
-	EdgeRules        []EdgeRule
+	EdgeRules        []*EdgeRule
 	OriginType       int
 	EnableWebSockets bool
 }
@@ -22,6 +24,7 @@ const (
 )
 
 type EdgeRule struct {
+	Guid                Resolved[uuid.UUID]
 	ActionType          ActionType
 	ActionParameter1    string
 	ActionParameter2    string
@@ -77,5 +80,9 @@ func (pz *PullZone) PopulateGenerated(source Resource) {
 
 	if pz.StorageZoneId.Generated() {
 		pz.StorageZoneId.Set(remote.StorageZoneId.Value())
+	}
+
+	for i, rule := range pz.EdgeRules {
+		rule.Guid.Set(remote.EdgeRules[i].Guid.Value())
 	}
 }
