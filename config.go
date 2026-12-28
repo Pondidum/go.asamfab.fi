@@ -66,11 +66,17 @@ func Config() ([]resources.Resource, error) {
 						PatternMatchingType: resources.MatchTypeNone,
 						Parameter1:          nil,
 					},
+					{
+						Type:                resources.TriggerTypeUrl,
+						PatternMatches:      []string{"https://go.asamfab.fi/"},
+						PatternMatchingType: resources.MatchTypeNone,
+						Parameter1:          new(string),
+					},
 				},
 				TriggerMatchingType: resources.MatchTypeAll,
 				Description:         "not-go-get",
 				Enabled:             true,
-				OrderIndex:          0,
+				OrderIndex:          1,
 			},
 		},
 	}
