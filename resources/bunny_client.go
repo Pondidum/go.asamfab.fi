@@ -1,6 +1,7 @@
 package resources
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -56,6 +57,32 @@ func (bc *BunnyClient) Get[T any](path string) (T, error) {
 	}
 
 	return *remote, nil
+}
+
+func (bc *BunnyClient) Post(path string, object any) error {
+
+	buf := &bytes.Buffer{}
+	if err := json.NewEncoder(buf).Encode(object); err != nil {
+		return err
+	}
+
+	req, err := bc.createRequest("POST", path, buf)
+	if err != nil {
+		return err
+	}
+
+	req.Header.Add("Content-Type", "application/json")
+
+	body, err := doRequest(req)
+	if err != nil {
+		return err
+	}
+	defer body.Close()
+
+	s, _ := io.ReadAll(body)
+	fmt.Println(string(s))
+
+	return nil
 }
 
 func doRequest(req *http.Request) (io.ReadCloser, error) {

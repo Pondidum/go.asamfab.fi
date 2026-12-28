@@ -1,6 +1,9 @@
 package resources
 
-import "uuid"
+import (
+	"fmt"
+	"uuid"
+)
 
 type PullZone struct {
 	ID               Resolved[int]
@@ -70,7 +73,18 @@ func (pz *PullZone) Get(bunny *BunnyClient) (Resource, error) {
 }
 
 func (pz *PullZone) Put(bunny *BunnyClient, remote Resource) error {
-	return bunny.Post("pullzone/"+pz.ID.String(), pz)
+	if err := bunny.Post("pullzone/"+pz.ID.String(), pz); err != nil {
+		return err
+	}
+
+	edgeRuleUrl := fmt.Sprintf("pullzone/%s/edgerules/addorupdate", pz.ID)
+	for _, rule := range pz.EdgeRules {
+		if err := bunny.Post(edgeRuleUrl, rule); err != nil {
+			return err
+		}
+	}
+
+	return nil
 }
 
 func (pz *PullZone) PopulateGenerated(source Resource) {
