@@ -1,6 +1,7 @@
 package resources
 
 type PullZone struct {
+	ID               Resolved[int]
 	Name             string
 	Enabled          bool
 	Hostnames        []Host
@@ -14,22 +15,43 @@ type Host struct {
 	Value string
 }
 
+type ActionType int
+
+const (
+	ActionTypeRedirect ActionType = 1
+)
+
 type EdgeRule struct {
-	ActionType          int
+	ActionType          ActionType
 	ActionParameter1    string
 	ActionParameter2    string
 	ActionParameter3    string
 	Triggers            []Trigger
-	TriggerMatchingType int
+	TriggerMatchingType MatchType
 	Description         string
 	Enabled             bool
 	OrderIndex          int
 }
 
+type TriggerType int
+
+const (
+	TriggerTypeUrl            TriggerType = 0
+	TriggerTypeUrlQueryString TriggerType = 6
+)
+
+type MatchType int
+
+const (
+	MatchTypeAny  MatchType = 0
+	MatchTypeAll  MatchType = 1
+	MatchTypeNone MatchType = 2
+)
+
 type Trigger struct {
-	Type                int
+	Type                TriggerType
 	PatternMatches      []string
-	PatternMatchingType int
+	PatternMatchingType MatchType
 	Parameter1          *string
 }
 
@@ -45,11 +67,13 @@ func (pz *PullZone) Get(bunny *BunnyClient) (Resource, error) {
 }
 
 func (pz *PullZone) Put(bunny *BunnyClient, remote Resource) error {
-	return nil
+	return bunny.Post("pullzone/"+pz.ID.String(), pz)
 }
 
 func (pz *PullZone) PopulateGenerated(source Resource) {
 	remote := source.(*PullZone)
+
+	pz.ID.Set(remote.ID.Value())
 
 	if pz.StorageZoneId.Generated() {
 		pz.StorageZoneId.Set(remote.StorageZoneId.Value())
